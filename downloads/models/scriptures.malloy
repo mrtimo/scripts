@@ -1,0 +1,69 @@
+source: scriptures is duckdb.table('data/lds-scriptures.parquet') extend {
+
+
+
+    measure: 
+    verse_count is count()
+    verse_count_with_title is count() {where: scripture_text ~ r'(?i)\b(Almighty God|Almighty|Alpha and Omega|Being|Beloved Son|Beloved|Christ Jesus|Christ the Son|Christ|Counselor|Creator|Eternal Father|Eternal God|Eternal Head|Eternal Judge|Everlasting Father|Everlasting God|Father of heaven and of earth|Father of heaven|Father|Founder of peace|God of Abraham, and Isaac, and Jacob|God of Abraham, and of Isaac, and the God of Jacob|God of Abraham|God of Isaac|God of Israel|God of Jacob|God of miracles|God of nature|God of the whole earth|God|Good shepherd|Great Creator|Great Spirit|Head|Holy Child|Holy God|Holy Messiah|Holy One of Israel|Holy One of Jacob|Holy One|Mighty God|Mighty One of Israel|Mighty One of Jacob Most High God Most High Only Begotten of the Father Only Begotten Son Prince of Peace Prophet Rabbanah Redeemer of Israel Redeemer of the world Redeemer Rock Savior Jesus Christ Savior of the world Savior Shepherd Son of God Son of Righteousness Son of the Eternal Father Son of the everlasting God Son of the living God Son of the most high God Son Stone Supreme Being Supreme Creator True and living God True Messiah True shepherd True vine Well Beloved Wonderful)\b'}
+    # percent
+    pct_mentions is verse_count_with_title / verse_count
+    view: by_book_title is {
+        group_by:
+        book_short_title
+        aggregate:
+        verse_count
+        verse_count_with_title
+        pct_mentions
+        order_by: pct_mentions desc
+    }
+
+
+    view: by_volume is {
+        group_by:
+        volume_short_title
+        aggregate:
+        verse_count
+        
+        verse_count_with_title
+        pct_mentions
+    }
+
+    view: by_chapter is {
+        group_by:
+         book_title, chapter_number
+        aggregate:
+       
+        verse_count
+        verse_count_with_title
+        pct_mentions
+        order_by: pct_mentions desc
+        limit: 5
+    }
+
+    view: by_text is {
+        group_by: 
+        verse_number, scripture_text
+    }
+
+    # bar_chart
+    view: by_count is {
+        group_by:
+        book_short_title
+        aggregate:
+        verse_count
+        where: volume_short_title = "BoM"
+        --and scripture_text ~ r'(?i)wilderness'
+        
+        where:
+        scripture_text ~ r'(?i)\b(Almighty God|Almighty|Alpha and Omega|Being|Beloved Son|Beloved|Christ Jesus|Christ the Son|Christ|Counselor|Creator|Eternal Father|Eternal God|Eternal Head|Eternal Judge|Everlasting Father|Everlasting God|Father of heaven and of earth|Father of heaven|Father|Founder of peace|God of Abraham, and Isaac, and Jacob|God of Abraham, and of Isaac, and the God of Jacob|God of Abraham|God of Isaac|God of Israel|God of Jacob|God of miracles|God of nature|God of the whole earth|God|Good shepherd|Great Creator|Great Spirit|Head|Holy Child|Holy God|Holy Messiah|Holy One of Israel|Holy One of Jacob|Holy One|Mighty God|Mighty One of Israel|Mighty One of Jacob Most High God Most High Only Begotten of the Father Only Begotten Son Prince of Peace Prophet Rabbanah Redeemer of Israel Redeemer of the world Redeemer Rock Savior Jesus Christ Savior of the world Savior Shepherd Son of God Son of Righteousness Son of the Eternal Father Son of the everlasting God Son of the living God Son of the most high God Son Stone Supreme Being Supreme Creator True and living God True Messiah True shepherd True vine Well Beloved Wonderful)\b'
+        # tooltip bar_chart
+        nest: by_chapter
+        
+        
+    }
+
+}
+
+run: scriptures -> by_volume + { nest: by_book_title }
+
+run: scriptures -> by_volume + { nest: by_book_title + { nest: by_chapter } }

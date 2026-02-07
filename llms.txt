@@ -1,0 +1,95 @@
+# Malloy Data Explorer
+
+> Malloy Data Explorer - Static web app for exploring semantic data models
+> All queries run in-browser using DuckDB WASM
+
+**Site URL:** `mrtimo.github.io/`
+
+## Overview
+
+**Content:** 1 model • 4 data files
+
+**Example URLs:**
+`mrtimo.github.io/#/model/scriptures/explorer/scriptures?query=run%3A%20scriptures%20-%3E%20by_book_title&run=true` - Run view
+`mrtimo.github.io/#/model/scriptures/explorer/scriptures?query=run%3A%20scriptures%20-%3E%20%7B%20select%3A%20*%20limit%3A%2010%20%7D&run=true` - Custom query
+
+## URL Patterns
+
+| Pattern | Description |
+|---------|-------------|
+| `/#/` | Home - list all models |
+| `/#/model/{model}` | Model schema |
+| `/#/model/{model}/preview/{source}` | Preview data (50 rows) |
+| `/#/model/{model}/explorer/{source}` | Interactive query builder |
+| `/#/model/{model}/explorer/{source}?query={malloy}&run=true` | Execute query |
+| `/#/model/{model}/query/{queryName}` | Run named query |
+| `/#/notebook/{notebook}` | View notebook |
+| `/downloads/models/{model}.malloy` | Download model file |
+| `/downloads/data/{file}` | Download data file |
+
+## Models
+
+### scriptures
+[Browse](mrtimo.github.io/#/model/scriptures) | [Download](mrtimo.github.io/downloads/models/scriptures.malloy)
+
+**Sources:**
+**scriptures** | Table: `data/lds-scriptures.parquet`
+- Dims: number: `volume_id`, `book_id`, `chapter_id`, `verse_id`, `chapter_number`, `verse_number` • string: `volume_title`, `book_title`, `volume_long_title`, `book_long_title`, `volume_subtitle`, `book_subtitle`, `volume_short_title`, `book_short_title`, `volume_lds_url`, `book_lds_url`, `scripture_text`, `verse_title`, `verse_short_title`
+- Measures: number: `verse_count`, `verse_count_with_title`, `pct_mentions`
+- Views: `by_book_title`, `by_volume`, `by_chapter`, `by_text`, `by_count`
+
+## URL Query Parameters
+
+Control UI behavior with these query parameters:
+
+**Explorer (`/model/{model}/explorer/{source}`):**
+- `query` - Malloy query string (URL-encoded)
+- `run=true` - Auto-execute the query
+- `includeTopValues=true` - Load field top values
+- `showQueryPanel=true` - Expand query panel
+- `showSourcePanel=true` - Expand source/schema panel
+
+**Model Schema (`/model/{model}`):**
+- `tab` - Active tab name
+- `expanded` - Comma-separated list of expanded explores
+
+**Notebook (`/notebook/{notebook}`):**
+- `cell-expanded` - Index of fullscreen cell
+
+**Note:** Malloy queries must be URL-encoded. Space becomes `%20`, `:` becomes `%3A`, etc.
+
+## Malloy Query Syntax
+
+**Basic Structure:**
+```malloy
+run: source_name -> {
+  group_by: field1, field2
+  aggregate: measure1, measure2
+  where: condition
+  order_by: field desc
+  limit: 100
+}
+```
+
+**Common Operations:**
+- Select all: `source -> { select: * }`
+- Group: `source -> { group_by: field }`
+- Aggregate: `source -> { aggregate: measure }`
+- Filter: `source -> { where: field > value }`
+- Sort: `source -> { order_by: field desc }`
+- Limit: `source -> { limit: 10 }`
+- Run view: `source -> view_name`
+- Nest: `{ nest: name is { group_by: field; aggregate: measure } }`
+
+**Time Granularity:** `.year`, `.quarter`, `.month`, `.week`, `.day` (e.g., `order_date.month`)
+
+**Example Query:**
+```malloy
+run: orders -> {
+  group_by: category
+  aggregate: order_count, total_revenue
+  where: status = 'Delivered'
+  order_by: total_revenue desc
+  limit: 10
+}
+```
